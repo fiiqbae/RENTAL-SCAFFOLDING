@@ -53,6 +53,8 @@ main{max-width:1240px;margin:auto;padding:24px max(5vw,16px) 64px}
 .grid{display:grid;gap:14px}.g4{grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}.g2{grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr))}
 .kpi b{display:block;font:700 clamp(28px,3vw,38px)/1 "Barlow Condensed"}.kpi span{color:var(--mut);font-size:14px}
 .kpi.hot{background:var(--or);border-color:var(--or);color:#fff}.kpi.hot span{color:#ffe3d2}
+.g6{grid-template-columns:repeat(3,minmax(0,1fr))}@media(max-width:760px){.g6{grid-template-columns:repeat(2,minmax(0,1fr))}}.kbtn b{white-space:nowrap;font-size:clamp(24px,2.6vw,34px)!important}
+.kbtn{text-align:left;cursor:pointer;position:relative;font:inherit;color:inherit;width:100%}.kbtn:hover{border-color:var(--or);box-shadow:0 4px 14px rgba(242,106,27,.15)}.kbtn small{display:block;color:var(--mut);font-size:13px;margin-top:2px}.kbtn.hot small{color:#ffe3d2}.kbtn i{position:absolute;right:14px;top:12px;font-style:normal;color:var(--mut)}.kbtn.hot i{color:#fff}.kbtn.warn b{color:var(--bad)}
 h2{font-size:26px;margin:28px 0 12px}h3{font-size:20px;margin-bottom:8px}
 table{border-collapse:collapse;width:100%}th,td{padding:9px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
 th{font-size:13px;color:var(--mut);font-weight:600}
@@ -109,7 +111,9 @@ label{display:block;font-size:14px;color:var(--mut);font-weight:600}label>input,
  <div class="msg" id="lgMsg"></div>
  <button class="btn p" id="lgBtn">Masuk</button>
  <button type="button" class="lnk" id="lgForgot">Lupa sandi?</button></form>
-</div></div>
+ <div id="lgOr" style="display:flex;align-items:center;gap:10px;margin:6px 0 12px;color:var(--mut);font-size:13px"><span style="flex:1;height:1px;background:var(--line)"></span>atau<span style="flex:1;height:1px;background:var(--line)"></span></div>
+ <button type="button" class="btn" id="lgGoogle" style="width:100%;display:flex;gap:10px;align-items:center;justify-content:center"><svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>Masuk dengan Google</button>
+ <div id="noAcc" hidden style="margin-top:14px"><div class="msg err" id="noAccMsg" style="min-height:0"></div><div class="tools" style="margin-top:10px"><button type="button" class="btn p" id="beOwner" hidden>Jadikan saya Pemilik</button><button type="button" class="btn" id="noAccOut">Keluar / ganti akun</button></div></div>
 
 
 <style>
@@ -233,9 +237,9 @@ const LS='ncr-rental-v1';
 function lsSave(){if(db)return;try{localStorage.setItem(LS,JSON.stringify({orders:S.orders,inv:S.inv,items:S.items,set:S.set}))}catch(e){}}
 function lsLoad(){try{const j=JSON.parse(localStorage.getItem(LS)||'null');if(j){S.orders=j.orders||{};S.inv=j.inv||{};S.items=j.items||{};S.set={...DEF,...j.set}}}catch(e){}}
 const MAP={orders:'orders',inv:'inv',barang:'items'};
-async function put(col,obj){obj={...obj,_by:ME||'',_at:Date.now()};S[MAP[col]][obj.id]=obj;render();if(db){try{await db.doc((col==='inv'?'invoices':col)+'/'+obj.id).set(obj)}catch(e){toast('Gagal menyimpan: '+(e.message||e))}}else lsSave()}
-async function del(col,id){delete S[MAP[col]][id];render();if(db){try{await db.doc((col==='inv'?'invoices':col)+'/'+id).delete()}catch(e){toast('Gagal menghapus')}}else lsSave()}
-async function putSet(v){S.set={...S.set,...v,_by:ME||'',_at:Date.now()};render();if(db){try{await db.doc('meta/settings').set(S.set)}catch(e){toast('Gagal menyimpan pengaturan')}}else lsSave()}
+async function put(col,obj){if(ROLE==='pelihat'){toast('Akses Anda hanya melihat');return}obj={...obj,_by:ME||'',_at:Date.now()};S[MAP[col]][obj.id]=obj;render();if(db){try{await db.doc((col==='inv'?'invoices':col)+'/'+obj.id).set(obj)}catch(e){toast('Gagal menyimpan: '+(e.message||e))}}else lsSave()}
+async function del(col,id){if(ROLE==='pelihat'){toast('Akses Anda hanya melihat');return}delete S[MAP[col]][id];render();if(db){try{await db.doc((col==='inv'?'invoices':col)+'/'+id).delete()}catch(e){toast('Gagal menghapus')}}else lsSave()}
+async function putSet(v){if(ROLE==='pelihat'){toast('Akses Anda hanya melihat');return}S.set={...S.set,...v,_by:ME||'',_at:Date.now()};render();if(db){try{await db.doc('meta/settings').set(S.set)}catch(e){toast('Gagal menyimpan pengaturan')}}else lsSave()}
 function toast(t){$('#sync').textContent=t}
 const NOW=today();
 // ===== derived =====
@@ -292,19 +296,52 @@ function monRow(o){const st=ostat(o);const cp=st.cp;
  return`<div class="mon" data-o="${esc(o.id)}"><div class="who"><b>${esc(o.cust)}</b><span>${esc(o.proyek)} · ${esc(o.no)}${o.mulai&&!o.batal?' · mulai '+fS(o.mulai):''}</span>${st.unb.filter(p=>p.s<=NOW).length?`<span style="color:var(--bad);display:block">${st.unb.filter(p=>p.s<=NOW).map(p=>'P'+p.n).join(', ')} belum ada kwitansi</span>`:''}</div>
  <div>${cp?`<div class="mut">${cp.n>1?'Periode 1'+(cp.n>2?'–'+(cp.n-1):'')+' selesai · ':''}<b style="color:var(--ink)">Periode ${cp.n} berjalan</b> · ${fS(cp.s)} – ${fS(cp.e)} · hari ke-${diff(cp.s,NOW)+1} dari ${diff(cp.s,cp.e)+1}${origPlan(o)&&cp.n>origPlan(o)?' · <b style="color:var(--wa)">diperpanjang</b>':''}</div><div class="bar"><i style="width:${st.pct}%;background:${colr(st.cls)}"></i></div>`:`<div class="mut">${st.done?'Semua barang sudah kembali':!o.mv?.some(m=>m.t==='k')?'Klik untuk mencatat pengiriman':'—'}</div>`}</div>
  <div><span class="tag ${st.cls}">${esc(st.tag)}</span></div></div>`}
+// ===== rincian kotak Ringkasan =====
+function detModal(title,sum,body){modal(`<div class="bar2"><h3>${title}</h3><div class="tools"><button class="btn s" data-go="keuangan" onclick="document.getElementById('ov').classList.remove('on')">Buka menu Keuangan</button><button class="btn" data-act="close">Tutup</button></div></div>${sum}<div class="scroll" style="margin-top:12px">${body}</div>`,true)}
+const invRow=(v,extra)=>`<tr class="click" data-act="showInv" data-i="${esc(v.id)}"><td><b>${esc(v.no)}</b><br><span class="mut">${v.tgl?fS(v.tgl)+' '+pd(v.tgl).getFullYear():''}</span></td><td><b>${esc(v.cust)}</b><br><span class="mut">${esc(v.proyek)}</span></td>${extra}</tr>`;
+const DET={
+ mAR(){const un=invs().filter(v=>sisaOf(v)>0).sort((a,b)=>lateDays(b)-lateDays(a));const tot=un.reduce((a,v)=>a+sisaOf(v),0);
+  const late=un.filter(v=>lateDays(v)>0),gr=un.filter(v=>lateDays(v)<=0&&v.tempo&&v.tempo<NOW),ok=un.filter(v=>!v.tempo||v.tempo>=NOW);const S_=l=>l.reduce((a,v)=>a+sisaOf(v),0);
+  const byC={};for(const v of un){const k=norm(v.cust)+'|'+norm(v.proyek);(byC[k]=byC[k]||{c:v.cust,p:v.proyek,t:0,n:0}).t+=sisaOf(v);byC[k].n++}
+  detModal('AR — rincian piutang',`<div class="grid g4"><div class="card kpi hot"><b>Rp ${rp(tot)}</b><span>Total sisa piutang · ${un.length} kwitansi</span></div><div class="card kpi"><b style="color:var(--bad)">Rp ${rp(S_(late))}</b><span>Lewat tempo (> ${GR()} hari) · ${late.length}</span></div><div class="card kpi"><b style="color:var(--wa)">Rp ${rp(S_(gr))}</b><span>Masa tenggang · ${gr.length}</span></div><div class="card kpi"><b>Rp ${rp(S_(ok))}</b><span>Belum jatuh tempo · ${ok.length}</span></div></div>
+   ${Object.values(byC).length?`<h3 style="margin-top:14px">Per penyewa / proyek</h3><table class="stack"><thead><tr><th>Penyewa / proyek</th><th class="num">Kwitansi</th><th class="num">Sisa piutang</th></tr></thead><tbody>${Object.values(byC).sort((a,b)=>b.t-a.t).map(c=>`<tr class="click" data-p="${esc(norm(c.c)+'|'+norm(c.p))}" onclick="document.getElementById('ov').classList.remove('on')"><td><b>${esc(c.c)}</b> · <span class="mut">${esc(c.p)}</span></td><td class="num">${c.n}</td><td class="num"><b>Rp ${rp(c.t)}</b></td></tr>`).join('')}</tbody></table>`:''}`,
+   un.length?`<h3>Daftar kwitansi belum lunas</h3><table class="stack"><thead><tr><th>No. INV</th><th>Penyewa / proyek</th><th class="num">Nominal</th><th class="num">Dibayar</th><th class="num">Sisa</th><th>Jatuh tempo</th><th>Status</th></tr></thead><tbody>${un.map(v=>invRow(v,`<td class="num">Rp ${rp(v.nominal)}</td><td class="num">${paidOf(v)?'Rp '+rp(paidOf(v)):'-'}</td><td class="num"><b>Rp ${rp(sisaOf(v))}</b></td><td>${v.tempo?fS(v.tempo):'-'}</td><td>${payTag(v)}</td>`)).join('')}</tbody></table>`:'<div class="empty">Tidak ada piutang. Semua kwitansi sudah lunas.</div>')},
+ mRev(){const mon=new Date().getMonth(),yr=new Date().getFullYear();const l=invs().filter(v=>v.tgl&&pd(v.tgl).getMonth()===mon&&pd(v.tgl).getFullYear()===yr).sort((a,b)=>a.tgl.localeCompare(b.tgl));
+  const tot=l.reduce((a,v)=>a+(+v.nominal||0),0),paid=l.reduce((a,v)=>a+paidOf(v),0);
+  const mo=[...Array(12)].map((_,m)=>invs().filter(v=>v.tgl&&pd(v.tgl).getMonth()===m&&pd(v.tgl).getFullYear()===yr).reduce((a,v)=>a+(+v.nominal||0),0));const mx=Math.max(1,...mo);
+  detModal('Revenue '+MONTHS[mon]+' '+yr,`<div class="grid g4"><div class="card kpi hot"><b>Rp ${rp(tot)}</b><span>Kwitansi terbit · ${l.length}</span></div><div class="card kpi"><b>Rp ${rp(paid)}</b><span>Sudah dibayar dari kwitansi bulan ini</span></div><div class="card kpi"><b>Rp ${rp(tot-paid)}</b><span>Belum dibayar</span></div><div class="card kpi"><b>Rp ${rp(mo.reduce((a,x)=>a+x,0))}</b><span>Total revenue ${yr}</span></div></div>
+   <div class="card" style="margin-top:12px;padding:12px"><div style="display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:6px;align-items:end;height:110px">${mo.map((x,m)=>`<div style="display:flex;flex-direction:column;justify-content:flex-end;height:100%"><div title="Rp ${rp(x)}" style="height:${Math.max(2,x/mx*88)}px;background:${m===mon?'var(--or)':'var(--steel)'};border-radius:4px 4px 0 0"></div><div class="mut" style="font-size:12px;text-align:center">${MS[m]}</div></div>`).join('')}</div></div>`,
+   l.length?`<h3>Kwitansi terbit ${MONTHS[mon]}</h3><table class="stack"><thead><tr><th>No. INV</th><th>Penyewa / proyek</th><th>Untuk</th><th class="num">Nominal</th><th>Status</th></tr></thead><tbody>${l.map(v=>invRow(v,`<td class="mut" style="font-size:14px">${esc(kwUntuk(v).filter(t=>!/^NO\. ORDER/i.test(t)).join(' · '))}</td><td class="num"><b>Rp ${rp(v.nominal)}</b></td><td>${payTag(v)}</td>`)).join('')}</tbody></table>`:'<div class="empty">Belum ada kwitansi terbit bulan ini.</div>')},
+ mCash(){const mon=new Date().getMonth(),yr=new Date().getFullYear();const l=invs().flatMap(v=>pays(v).map(p=>({v,p}))).filter(x=>x.p.tgl&&pd(x.p.tgl).getMonth()===mon&&pd(x.p.tgl).getFullYear()===yr).sort((a,b)=>a.p.tgl.localeCompare(b.p.tgl));
+  const tot=l.reduce((a,x)=>a+(+x.p.amt||0),0);
+  detModal('Uang masuk '+MONTHS[mon]+' '+yr,`<div class="grid g4"><div class="card kpi hot"><b>Rp ${rp(tot)}</b><span>${l.length} pembayaran</span></div></div>`,
+   l.length?`<table class="stack"><thead><tr><th>No. INV</th><th>Penyewa / proyek</th><th>Tgl bayar</th><th>Keterangan</th><th class="num">Jumlah</th><th>Status kwitansi</th></tr></thead><tbody>${l.map(({v,p})=>invRow(v,`<td>${fL(p.tgl)}</td><td class="mut">${esc(p.ket||'-')}</td><td class="num"><b>Rp ${rp(p.amt)}</b></td><td>${payTag(v)}</td>`)).join('')}</tbody></table>`:'<div class="empty">Belum ada pembayaran masuk bulan ini.</div>')}};
 function vHome(){const os=orders();const act=os.filter(o=>!o.batal&&!ostat(o).done&&o.mv?.some(m=>m.t==='k'));const nok=os.filter(o=>!o.batal&&!o.mv?.some(m=>m.t==='k'));
- const unb=os.flatMap(o=>ostat(o).unb.filter(p=>p.s<=NOW).map(p=>({o,p})));
- const unpaid=invs().filter(v=>sisaOf(v)>0);const pcs=act.reduce((a,o)=>a+totalSisa(o,NOW),0);
- const mon=new Date().getMonth(),yr=new Date().getFullYear();const paidM=invs().flatMap(pays).filter(p=>p.tgl&&pd(p.tgl).getMonth()===mon&&pd(p.tgl).getFullYear()===yr).reduce((a,p)=>a+(+p.amt||0),0);
+ const unb=os.flatMap(o=>ostat(o).unb.filter(p=>p.s<=NOW).map(p=>({o,p})));const unbT=unb.reduce((a,x)=>a+gt(x.o,x.p.n),0);
+ const iv=invs();const unpaid=iv.filter(v=>sisaOf(v)>0);const ar=unpaid.reduce((a,v)=>a+sisaOf(v),0);const late=unpaid.filter(v=>lateDays(v)>0);const lateT=late.reduce((a,v)=>a+sisaOf(v),0);
+ const pcs=act.reduce((a,o)=>a+totalSisa(o,NOW),0);
+ const mon=new Date().getMonth(),yr=new Date().getFullYear();const inM=d=>d&&pd(d).getMonth()===mon&&pd(d).getFullYear()===yr;
+ const paidM=iv.flatMap(pays).filter(p=>inM(p.tgl)).reduce((a,p)=>a+(+p.amt||0),0);const revM=iv.filter(v=>inM(v.tgl)).reduce((a,v)=>a+(+v.nominal||0),0);
+ const revY=iv.filter(v=>v.tgl&&pd(v.tgl).getFullYear()===yr).reduce((a,v)=>a+(+v.nominal||0),0);
  act.sort((a,b)=>(ostat(a).left??99)-(ostat(b).left??99));
+ // material di lapangan per penyewa / proyek
+ const byP={};for(const o of act){const k=pkey(o);const g=byP[k]=byP[k]||{k,cust:o.cust,proyek:o.proyek,n:0,pcs:0,kg:0,it:{}};g.n++;
+  for(const i of o.items||[]){const z=sisaAt(o,i.id,NOW);if(z<=0)continue;g.pcs+=z;g.kg+=z*(+i.kg||kg(i.nama));const nm=norm(i.nama);g.it[nm]=(g.it[nm]||0)+z}}
+ const mat=Object.values(byP).filter(g=>g.pcs>0).sort((a,b)=>b.pcs-a.pcs);
+ const K=(go,cls,val,lab,sub)=>`<button type="button" class="card kpi kbtn ${cls}" data-go="${go}"><b>${val}</b><span>${lab}</span>${sub?`<small>${sub}</small>`:''}<i aria-hidden="true">→</i></button>`;
  return`<div class="hd"><div><h1>${act.length} order sedang berjalan</h1><p>${unb.length?unb.length+' periode sudah jalan tapi belum dibuat kwitansinya.':'Semua periode berjalan sudah ditagih.'} Hari ini ${fL(NOW)}.</p></div><button class="btn p" data-act="newOrder">+ Order baru</button></div>
- <div class="grid g4"><div class="card kpi ${unb.length?'hot':''}"><b>${unb.length}</b><span>Periode belum ditagih</span></div>
- <div class="card kpi"><b>Rp ${rp(unpaid.reduce((a,v)=>a+sisaOf(v),0))}</b><span>Sisa piutang · ${unpaid.length} kwitansi belum lunas</span></div>
- <div class="card kpi"><b>${rp(pcs)}</b><span>pcs material di lapangan</span></div>
- <div class="card kpi"><b>Rp ${rp(paidM)}</b><span>Masuk bulan ${MONTHS[mon]}</span></div></div>
+ <div class="grid g6">
+ ${K('#unbList',unb.length?'hot':'',unb.length,'Periode belum ditagih',unb.length?'≈ Rp '+rp(unbT):'semua sudah ditagih')}
+ ${K('mAR',lateT?'warn':'','Rp '+rp(ar),'AR — sisa piutang',`${unpaid.length} kwitansi belum lunas${lateT?' · Rp '+rp(lateT)+' lewat tempo':''}`)}
+ ${K('mRev','','Rp '+rp(revM),'Revenue '+MONTHS[mon],'kwitansi terbit · tahun ini Rp '+rp(revY))}
+ ${K('mCash','','Rp '+rp(paidM),'Uang masuk '+MONTHS[mon],'pembayaran & cicilan')}
+ ${K('#matList','',rp(pcs)+' pcs','Material di lapangan',mat.length+' proyek · '+(act.reduce((a,o)=>a+(o.items||[]).reduce((b,i)=>b+sisaAt(o,i.id,NOW)*(+i.kg||kg(i.nama)),0),0)/1000).toLocaleString('id-ID',{maximumFractionDigits:2})+' ton')}
+ ${K('order','',act.length,'Order berjalan',os.filter(o=>o.batal).length?os.filter(o=>o.batal).length+' dibatalkan':'')}
+ </div>
  ${nok.length?`<h2>Belum dicatat kirim</h2><div class="card" style="padding:4px 14px">${nok.map(monRow).join('')}</div>`:''}
  <h2>Pantau jatuh tempo</h2><div class="card" style="padding:4px 14px">${act.length?act.map(monRow).join(''):'<div class="empty">Belum ada order berjalan. Buat order baru untuk mulai.</div>'}</div>
- ${unb.length?`<h2>Perlu dibuatkan kwitansi</h2><div class="card scroll"><table class="stack"><thead><tr><th>Penyewa / proyek</th><th>No. order</th><th>Periode</th><th class="num">Tagihan</th><th></th></tr></thead><tbody>${unb.map(({o,p})=>`<tr><td><b>${esc(o.cust)}</b><br><span class="mut">${esc(o.proyek)}</span></td><td>${esc(o.no)}</td><td>Ke-${p.n} · ${fS(p.s)} – ${fS(p.e)}</td><td class="num">Rp ${rp(gt(o,p.n))}</td><td><button class="btn s p" data-act="bill" data-o="${esc(o.id)}" data-n="${p.n}">Buat kwitansi</button></td></tr>`).join('')}</tbody></table></div>`:''}`}
+ <h2 id="unbList">Perlu dibuatkan kwitansi</h2>${unb.length?`<div class="card scroll"><table class="stack"><thead><tr><th>Penyewa / proyek</th><th>No. order</th><th>Periode</th><th class="num">Tagihan</th><th></th></tr></thead><tbody>${unb.map(({o,p})=>`<tr class="click" data-o="${esc(o.id)}"><td><b>${esc(o.cust)}</b><br><span class="mut">${esc(o.proyek)}</span></td><td>${esc(o.no)}</td><td>Ke-${p.n} · ${fS(p.s)} – ${fS(p.e)}</td><td class="num">Rp ${rp(gt(o,p.n))}</td><td><button class="btn s p" data-act="bill" data-o="${esc(o.id)}" data-n="${p.n}">Buat kwitansi</button></td></tr>`).join('')}</tbody></table></div>`:'<div class="card empty">Semua periode berjalan sudah dibuatkan kwitansi.</div>'}
+ <h2 id="matList">Material di lapangan per penyewa / proyek</h2>${mat.length?`<div class="card scroll"><table class="stack"><thead><tr><th>Penyewa / proyek</th><th>Barang di lapangan</th><th class="num">Total pcs</th><th class="num">Berat</th></tr></thead><tbody>${mat.map(g=>`<tr class="click" data-p="${esc(g.k)}"><td><b>${esc(g.cust)}</b><br><span class="mut">${esc(g.proyek)} · ${g.n} order</span></td><td style="font-size:14px">${Object.entries(g.it).map(([n,z])=>esc(n)+' <b>'+rp(z)+'</b>').join('<br>')}</td><td class="num"><b>${rp(g.pcs)}</b></td><td class="num">${g.kg?(g.kg/1000).toLocaleString('id-ID',{maximumFractionDigits:2})+' ton':'-'}</td></tr>`).join('')}</tbody></table></div>`:'<div class="card empty">Tidak ada material di lapangan.</div>'}`}
 function vOrders(){const q=view.q||'';const os=orders().filter(o=>!q||matchQ(o.cust+' '+o.proyek+' '+o.no+' '+(o.lokasi||'')+' '+(o.items||[]).map(i=>i.nama).join(' '),q));
  return`<div class="hd"><div><h1>Order sewa</h1><p>Satu order = satu surat konfirmasi. Tambah jenis barang baru = order baru.</p></div><button class="btn p" data-act="newOrder">+ Order baru</button></div>
  <div class="tools" style="margin-bottom:12px"><input id="q" type="search" placeholder="Cari nama, proyek, no. order, atau barang" value="${esc(q)}" style="max-width:380px"></div>
@@ -383,8 +420,7 @@ function vSet(){setTimeout(loadLog,0);const s=S.set;return`<div class="hd"><div>
  <p class="tools"><button class="btn p">Simpan</button></p></form>
  <h2>Cadangan & impor data</h2><div class="card"><div class="tools"><button class="btn" data-act="export">Unduh semua data (.json)</button><label class="btn" style="display:inline-flex;align-items:center;cursor:pointer;color:var(--ink)">Impor data (.json)<input type="file" id="impIn" accept=".json,application/json" hidden></label></div>
  <p class="mut" style="margin-bottom:0">Impor = memasukkan file hasil <b>Unduh semua data</b> dari dashboard lama. Data dengan nomor/id yang sama akan ditimpa.</p><p class="mut" id="impMsg">${esc(IMP||"")}</p></div>
- <h2>Riwayat login</h2><div class="card scroll" id="logBox"><div class="empty">Memuat…</div></div>
- <p class="mut">Akun pengguna (tambah / hapus / nonaktifkan) diatur di Firebase Console → Authentication → Users.</p>`}
+ ${ROLE==='pemilik'?`<h2>Pengguna & hak akses</h2>${vUsers()}<h2>Riwayat login</h2><div class="card scroll" id="logBox"><div class="empty">Memuat…</div></div>`:`<p class="mut">Peran Anda: <b>${esc(RL[ROLE]||ROLE)}</b>. Pengguna & riwayat login hanya bisa dilihat Pemilik.</p>`}`}
 // ===== documents =====
 function tcase(t){return String(t||'').toLowerCase().replace(/\b\w/g,c=>c.toUpperCase()).replace(/\bCv\b/,'CV')}
 function serahLines(o){const its=o.items||[];const sub=its.reduce((a,i)=>a+i.qty*i.sewa,0);const A=adj(o,1,sub);
@@ -648,7 +684,8 @@ function payForm(id){const v=S.inv[id];if(!v)return;const list=[...pays(v)].map(
   const n=[...list,{id:uid(),tgl:String(fd.get('tgl')),amt,ket:String(fd.get('ket')||'').trim()||(amt>=sisa&&!list.length?'Lunas':amt>=sisa?'Pelunasan':'Cicilan '+(list.length+1))}];savePays(v,n);payForm(id)}}
 function confirmIn(t,fn){modal(`<h3>${esc(t)}</h3><p class="mut">Tindakan ini tidak bisa dibatalkan.</p><p class="tools"><button class="btn p" id="yes">Ya, hapus</button><button class="btn" data-act="close">Batal</button></p>`);$('#yes').onclick=()=>{fn();closeM()}}
 // ===== events =====
-document.addEventListener('click',ev=>{const t=ev.target.closest('[data-act],[data-o].mon,tr.click,[data-p]');if(!t)return;const a=t.dataset.act;
+document.addEventListener('click',ev=>{const g=ev.target.closest('[data-go]');if(g){const d=g.dataset.go;if(d.startsWith('#')){document.querySelector(d)?.scrollIntoView({behavior:'smooth',block:'start'})}else if(d[0]==='m'&&DET[d])DET[d]();else go(d);return}
+ const t=ev.target.closest('[data-act],[data-o].mon,tr.click,[data-p]');if(!t)return;const a=t.dataset.act;
  if(!a){if(t.dataset.p)open({tab:'proyek',pk:t.dataset.p});else if(t.dataset.o)open({tab:view.tab,oid:t.dataset.o,pk:view.pk});return}
  ev.preventDefault();const o=S.orders[t.dataset.o];
  ({zoom:()=>{const k=t.dataset.t,d=t.dataset.d;Z[k]=d==='fit'?'fit':d==='1'?1:Math.min(3,Math.max(.2,Math.round(((+Z[k]||1)+(+d))*100)/100));applyZ(k)},fillStd:()=>{const n=STD_ITEMS.filter(r=>!Object.values(S.items).some(x=>norm(x.nama)===norm(r[2]))).length;if(!n){toast('Semua barang standar sudah ada');return}modal(`<h3>Isi ${n} barang dari daftar harga standar?</h3><p class="mut">Barang yang namanya sudah ada tidak diubah. Harga & berat tetap bisa diedit sesudahnya.</p><p class="tools"><button class="btn p" id="okStd">Ya, isi sekarang</button><button class="btn" data-act="close">Batal</button></p>`);$('#okStd').onclick=()=>{closeM();fillStd()}},newItem:()=>itemForm(),editItem:()=>itemForm(S.items[t.dataset.b]),newOrder:()=>orderForm(),edit:()=>orderForm(o),addMore:()=>orderForm(null,o),close:closeM,back:()=>{if(HIST.length)back();else if(view.oid&&view.pk){view={tab:'proyek',pk:view.pk};render()}else{view={tab:view.tab};render()}},
@@ -749,32 +786,64 @@ $('#gq').addEventListener('keydown',e=>{const bs=[...document.querySelectorAll('
 $('#gres').addEventListener('mousedown',e=>{const b=e.target.closest('[data-g]');if(b){e.preventDefault();gGo(+b.dataset.g)}});
 $('#gq').addEventListener('blur',()=>setTimeout(()=>$('#gres').classList.remove('on'),150));
 // ===== login & data bersama (Firebase) =====
-let ME='',fs=null,unsubs=[],IMP='';
+let ME='',fs=null,unsubs=[],IMP='',ROLE='',USERS={},started=false,auth=null,GSEQ=0,UFM='';
+const RL={pemilik:'Pemilik',editor:'Editor',pelihat:'Pelihat'};
+const WRITE_ACTS=['newOrder','edit','mv','mvKirim','addMore','ext','hold','resume','delHold','batal','unBatal','delOrder','bill','global','gall','newInv','editInv','delInv','delMv','newItem','editItem','fillStd','kwBiaya'];
+document.head.insertAdjacentHTML('beforeend','<style>'+WRITE_ACTS.map(a=>'body.ro [data-act="'+a+'"]').join(',')+',body.ro #setf .btn.p,body.ro label.btn:has(#impIn){display:none!important}.rbadge{font-size:12px;padding:2px 8px;border-radius:99px;background:#2a3138;color:#ffd7bf}</style>');
 dl={save:async({filename,data})=>{const blob=data instanceof Blob?data:new Blob([data]);const u=URL.createObjectURL(blob);const a=document.createElement('a');a.href=u;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);return{status:'saved'}}};
 const lg=$('#login'),lgMsg=(t,c)=>{const m=$('#lgMsg');m.textContent=t;m.className='msg '+(c||'')};
 let forgot=false;
 function lgMode(f){forgot=f;$('#lgTitle').textContent=f?'Lupa sandi':'Masuk';$('#lgSub').textContent=f?'Masukkan email akun Anda. Link untuk membuat sandi baru akan dikirim ke email itu.':'Dashboard Rental Scaffolding';
- $('#lgPw').style.display=f?'none':'';$('#lgBtn').textContent=f?'Kirim link reset sandi':'Masuk';$('#lgForgot').textContent=f?'← Kembali ke login':'Lupa sandi?';lgMsg('')}
-const ERR={'auth/invalid-credential':'Email atau password salah.','auth/wrong-password':'Email atau password salah.','auth/user-not-found':'Email tidak terdaftar.','auth/invalid-email':'Format email salah.','auth/too-many-requests':'Terlalu banyak percobaan. Coba lagi beberapa menit lagi.','auth/user-disabled':'Akun ini dinonaktifkan.','auth/network-request-failed':'Tidak ada koneksi internet.'};
+ $('#lgPw').style.display=f?'none':'';$('#lgBtn').textContent=f?'Kirim link reset sandi':'Masuk';$('#lgForgot').textContent=f?'← Kembali ke login':'Lupa sandi?';$('#lgOr').style.display=$('#lgGoogle').style.display=f?'none':'';lgMsg('')}
+const ERR={'auth/invalid-credential':'Email atau password salah.','auth/wrong-password':'Email atau password salah.','auth/user-not-found':'Email tidak terdaftar.','auth/invalid-email':'Format email salah.','auth/too-many-requests':'Terlalu banyak percobaan. Coba lagi beberapa menit lagi.','auth/user-disabled':'Akun ini dinonaktifkan.','auth/network-request-failed':'Tidak ada koneksi internet.','auth/popup-closed-by-user':'Jendela login Google ditutup.','auth/operation-not-allowed':'Metode login ini belum diaktifkan di Firebase (Authentication → Sign-in method).','auth/unauthorized-domain':'Alamat ini belum didaftarkan di Firebase → Authentication → Settings → Authorized domains.'};
+async function logLogin(em,cara){try{await fs.collection('loginLog').add({email:em,cara,at:firebase.firestore.FieldValue.serverTimestamp(),ts:Date.now(),perangkat:navigator.userAgent.slice(0,160)})}catch(x){}}
+function showGate(msg,canOwn){lg.classList.add('on');$('#lgForm').style.display='none';$('#lgOr').style.display='none';$('#lgGoogle').style.display='none';$('#noAcc').hidden=false;$('#noAccMsg').textContent=msg;$('#beOwner').hidden=!canOwn;$('#app').innerHTML=''}
+function hideGate(){$('#noAcc').hidden=true;$('#lgForm').style.display='';lgMode(false)}
+function startData(){if(started)return;started=true;db=fs;toast('Memuat data…');
+ let got=0;const done=()=>{if(++got>=3&&!S.ready)S.ready=true;if(S.ready){toast('Tersinkron');render()}};
+ const sub=(col,key)=>unsubs.push(fs.collection(col).onSnapshot(sn=>{S[key]={};sn.docs.forEach(d=>{const v=d.data();S[key][v.id||d.id]={...v,id:v.id||d.id}});done()},e=>toast('Gagal memuat '+col+': '+(e.code||''))));
+ sub('orders','orders');sub('invoices','inv');sub('barang','items');
+ unsubs.push(fs.doc('meta/settings').onSnapshot(sn=>{if(sn.exists)S.set={...DEF,...sn.data()};if(S.ready)render()}));
+ unsubs.push(fs.collection('users').onSnapshot(sn=>{USERS={};sn.docs.forEach(d=>USERS[d.id]=d.data());if(S.ready&&view.tab==='pengaturan')render()},()=>{}))}
 function boot(){
  if(!window.firebase||!window.FIREBASE_CONFIG||String(FIREBASE_CONFIG.apiKey||'').includes('ISI_')){lg.classList.add('on');$('#lgForm').style.display='none';lgMsg('firebase-config.js belum diisi. Ikuti langkah 2 di PANDUAN.','err');return}
- firebase.initializeApp(FIREBASE_CONFIG);const auth=firebase.auth();fs=firebase.firestore();try{fs.settings({ignoreUndefinedProperties:true,merge:true})}catch(e){}
+ firebase.initializeApp(FIREBASE_CONFIG);auth=firebase.auth();fs=firebase.firestore();try{fs.settings({ignoreUndefinedProperties:true,merge:true})}catch(e){}
  $('#lgForgot').onclick=()=>lgMode(!forgot);
  $('#lgForm').onsubmit=async e=>{e.preventDefault();const f=new FormData(e.target);const em=String(f.get('email')).trim();$('#lgBtn').disabled=true;
   try{if(forgot){await auth.sendPasswordResetEmail(em);lgMsg('Link reset sandi sudah dikirim ke '+em+'. Cek inbox / folder spam.','ok')}
-   else{lgMsg('Masuk…');await auth.signInWithEmailAndPassword(em,String(f.get('pw')));
-    try{await fs.collection('loginLog').add({email:em,at:firebase.firestore.FieldValue.serverTimestamp(),ts:Date.now(),perangkat:navigator.userAgent.slice(0,160)})}catch(x){}}}
+   else{lgMsg('Masuk…');await auth.signInWithEmailAndPassword(em,String(f.get('pw')));logLogin(em.toLowerCase(),'email')}}
   catch(x){lgMsg(ERR[x.code]||('Gagal: '+(x.message||x.code)),'err')}finally{$('#lgBtn').disabled=false}};
- $('#logout').onclick=()=>auth.signOut();
- auth.onAuthStateChanged(u=>{unsubs.forEach(f=>f());unsubs=[];
-  if(!u){ME='';db=null;S.ready=false;lg.classList.add('on');lgMode(false);$('#logout').hidden=true;$('#uMail').textContent='';$('#app').innerHTML='';return}
-  ME=u.email||'';lg.classList.remove('on');$('#logout').hidden=false;$('#uMail').textContent=ME;db=fs;toast('Memuat data…');
-  let got=0;const done=()=>{if(++got>=3&&!S.ready)S.ready=true;if(S.ready){toast('Tersinkron');render()}};
-  const sub=(col,key)=>unsubs.push(fs.collection(col).onSnapshot(sn=>{S[key]={};sn.docs.forEach(d=>{const v=d.data();S[key][v.id||d.id]={...v,id:v.id||d.id}});done()},e=>toast('Gagal memuat '+col+': '+(e.code||''))));
-  sub('orders','orders');sub('invoices','inv');sub('barang','items');
-  unsubs.push(fs.doc('meta/settings').onSnapshot(sn=>{if(sn.exists)S.set={...DEF,...sn.data()};if(S.ready)render()}))})}
+ $('#lgGoogle').onclick=async()=>{try{lgMsg('Membuka login Google…');const r=await auth.signInWithPopup(new firebase.auth.GoogleAuthProvider());lgMsg('');logLogin(String(r.user.email||'').toLowerCase(),'google')}catch(x){lgMsg(ERR[x.code]||('Gagal: '+(x.message||x.code)),'err')}};
+ $('#logout').onclick=$('#noAccOut').onclick=()=>auth.signOut();
+ $('#beOwner').onclick=async()=>{try{const b=fs.batch();b.set(fs.doc('setup/owner'),{email:ME,at:Date.now()});b.set(fs.doc('users/'+ME),{email:ME,nama:((auth.currentUser&&auth.currentUser.displayName)||''),role:'pemilik',aktif:true,addedBy:ME,at:Date.now()});await b.commit()}catch(x){$('#noAccMsg').textContent='Gagal: '+(x.code||x.message)+'. Pastikan aturan keamanan (Rules) terbaru sudah di-Publish.'}};
+ auth.onAuthStateChanged(u=>{unsubs.forEach(f=>f());unsubs=[];started=false;ROLE='';document.body.classList.remove('ro');
+  if(!u){ME='';db=null;S.ready=false;lg.classList.add('on');hideGate();$('#logout').hidden=true;$('#uMail').textContent='';$('#app').innerHTML='';return}
+  ME=String(u.email||'').toLowerCase();$('#logout').hidden=false;$('#uMail').textContent=ME;toast('Memeriksa akses…');
+  unsubs.push(fs.doc('users/'+ME).onSnapshot(async sn=>{const d=sn.exists?sn.data():null;GSEQ++;
+   if(d&&d.aktif!==false&&RL[d.role]){ROLE=d.role;document.body.classList.toggle('ro',ROLE==='pelihat');$('#uMail').innerHTML=esc(ME)+' <span class="rbadge">'+RL[ROLE]+'</span>';lg.classList.remove('on');hideGate();startData();if(S.ready)render();return}
+   ROLE='';const seq=++GSEQ;let noOwner=false;try{noOwner=!(await fs.doc('setup/owner').get()).exists}catch(x){}
+   if(seq!==GSEQ||ROLE)return;showGate(d&&d.aktif===false?'Akses akun '+ME+' sedang dinonaktifkan oleh Pemilik.':noOwner?'Dashboard ini belum punya Pemilik. Karena Anda yang pertama login, Anda bisa menjadi Pemilik.':'Akun '+ME+' belum diberi akses. Minta Pemilik menambahkan email ini di Pengaturan → Pengguna & hak akses.',noOwner)},
+   e=>showGate('Tidak bisa memeriksa akses ('+(e.code||'')+'). Pastikan aturan keamanan (Rules) terbaru sudah di-Publish.',false)))})}
+function vUsers(){const list=Object.values(USERS).sort((a,b)=>(a.role>b.role?1:-1)||a.email.localeCompare(b.email));
+ return`<div class="card scroll"><table class="stack"><thead><tr><th>Email</th><th>Nama</th><th>Peran</th><th>Status</th><th></th></tr></thead><tbody>${list.map(u=>{const me=u.email===ME;return`<tr><td><b>${esc(u.email)}</b>${me?' <span class="tag t-n">Anda</span>':''}</td><td>${esc(u.nama||'-')}</td><td>${me?esc(RL[u.role]):`<select data-urole="${esc(u.email)}" style="width:auto">${Object.entries(RL).map(([k,l])=>`<option value="${k}" ${u.role===k?'selected':''}>${l}</option>`).join('')}</select>`}</td><td>${u.aktif===false?'<span class="tag t-bad">Nonaktif</span>':'<span class="tag t-ok">Aktif</span>'}</td><td class="tools" style="flex-wrap:nowrap">${me?'':`<button class="btn s" data-utog="${esc(u.email)}">${u.aktif===false?'Aktifkan':'Nonaktifkan'}</button><button class="btn s" data-udel="${esc(u.email)}">Hapus</button>`}</td></tr>`}).join('')}</tbody></table>
+ <form id="uf" style="margin-top:14px"><h3>Tambah pengguna</h3><div class="fg"><label>Email (Gmail atau email lain)<input name="email" type="email" required></label><label>Nama<input name="nama"></label><label>Peran<select name="role"><option value="pelihat">Pelihat — hanya melihat</option><option value="editor">Editor — tambah & ubah data</option><option value="pemilik">Pemilik — semua + atur pengguna</option></select></label>
+ <label>Password awal (opsional)<input name="pw" type="text" autocomplete="off" placeholder="kosongkan bila login pakai Google"></label></div>
+ <p class="mut" style="margin:8px 0 0">Dengan Google: cukup isi email Gmail-nya, orang itu tinggal klik <b>Masuk dengan Google</b>. Dengan password: isi password awal (min. 6 karakter), lalu beri tahu orangnya; ia bisa menggantinya lewat <b>Lupa sandi?</b>.</p>
+ <p class="mut" id="ufMsg">${esc(UFM)}</p><p class="tools"><button class="btn p">Tambah pengguna</button></p></form>
+ <p class="mut" style="margin-bottom:0"><b>Pelihat</b>: lihat & unduh saja. <b>Editor</b>: tambah/ubah order, kwitansi, pembayaran, barang. <b>Pemilik</b>: semua, termasuk atur pengguna & lihat riwayat login.</p></div>`}
+document.addEventListener('change',async e=>{const r=e.target.dataset.urole;if(r&&ROLE==='pemilik'){try{await fs.doc('users/'+r).set({role:e.target.value},{merge:true});toast('Peran '+r+' diubah')}catch(x){toast('Gagal: '+(x.code||x.message))}}});
+document.addEventListener('click',async e=>{const t=e.target.closest('[data-utog],[data-udel]');if(!t||ROLE!=='pemilik')return;
+ if(t.dataset.utog){const u=USERS[t.dataset.utog];try{await fs.doc('users/'+u.email).set({aktif:u.aktif===false},{merge:true})}catch(x){toast('Gagal: '+(x.code||x.message))}}
+ else{const em=t.dataset.udel;confirmIn('Hapus akses '+em+'?',async()=>{try{await fs.doc('users/'+em).delete();toast('Akses '+em+' dihapus')}catch(x){toast('Gagal: '+(x.code||x.message))}})}});
+document.addEventListener('submit',async e=>{if(e.target.id!=='uf')return;e.preventDefault();const f=new FormData(e.target);const em=String(f.get('email')).trim().toLowerCase();const pw=String(f.get('pw')||'');const m={set textContent(t){UFM=t;const e=$('#ufMsg');if(e)e.textContent=t}};
+ if(USERS[em]){m.textContent=em+' sudah terdaftar.';return}
+ try{if(pw){if(pw.length<6){m.textContent='Password minimal 6 karakter.';return}m.textContent='Membuat akun…';let sec=firebase.apps.find(a=>a.name==='sec')||firebase.initializeApp(FIREBASE_CONFIG,'sec');
+   try{await sec.auth().createUserWithEmailAndPassword(em,pw)}catch(x){if(x.code!=='auth/email-already-in-use'){m.textContent=x.code==='auth/admin-restricted-operation'||x.code==='auth/operation-not-allowed'?'Firebase menolak membuat akun dari dashboard. Aktifkan "Enable create (sign-up)" di Firebase → Authentication → Settings → User actions, atau buat akunnya di Firebase Console → Users, lalu tambahkan emailnya di sini tanpa password.':'Gagal membuat akun: '+(x.code||x.message);return}}
+   try{await sec.auth().signOut()}catch(x){}}
+  await fs.doc('users/'+em).set({email:em,nama:String(f.get('nama')||'').trim(),role:String(f.get('role')),aktif:true,addedBy:ME,at:Date.now()});m.textContent=em+' ditambahkan sebagai '+RL[f.get('role')]+'.';e.target.reset()}
+ catch(x){m.textContent='Gagal: '+(x.code||x.message)}});
 async function loadLog(){const box=$('#logBox');if(!box||!fs)return;try{const sn=await fs.collection('loginLog').orderBy('ts','desc').limit(50).get();
- const rows=sn.docs.map(d=>d.data());box.innerHTML=rows.length?`<table class="stack"><thead><tr><th>Waktu</th><th>Email</th><th>Perangkat</th></tr></thead><tbody>${rows.map(r=>{const d=new Date(r.ts||0);return`<tr><td>${d.toLocaleString('id-ID',{dateStyle:'medium',timeStyle:'short'})}</td><td>${esc(r.email)}</td><td class="mut" style="font-size:13px">${esc(/Android/i.test(r.perangkat)?'Android':/iPhone|iPad/i.test(r.perangkat)?'iPhone/iPad':/Windows/i.test(r.perangkat)?'Windows':/Mac/i.test(r.perangkat)?'Mac':'Lainnya')} · ${esc((r.perangkat||'').match(/(Chrome|Firefox|Safari|Edg)\/[\d]+/)?.[0]||'')}</td></tr>`}).join('')}</tbody></table>`:'<div class="empty">Belum ada riwayat.</div>'}
+ const rows=sn.docs.map(d=>d.data());box.innerHTML=rows.length?`<table class="stack"><thead><tr><th>Waktu</th><th>Email</th><th>Cara</th><th>Perangkat</th></tr></thead><tbody>${rows.map(r=>{const d=new Date(r.ts||0);return`<tr><td>${d.toLocaleString('id-ID',{dateStyle:'medium',timeStyle:'short'})}</td><td>${esc(r.email)}</td><td>${esc(r.cara==='google'?'Google':'Email')}</td><td class="mut" style="font-size:13px">${esc(/Android/i.test(r.perangkat)?'Android':/iPhone|iPad/i.test(r.perangkat)?'iPhone/iPad':/Windows/i.test(r.perangkat)?'Windows':/Mac/i.test(r.perangkat)?'Mac':'Lainnya')} · ${esc((r.perangkat||'').match(/(Chrome|Firefox|Safari|Edg)\/[\d]+/)?.[0]||'')}</td></tr>`}).join('')}</tbody></table>`:'<div class="empty">Belum ada riwayat.</div>'}
  catch(e){box.innerHTML='<div class="empty">Riwayat belum bisa dimuat ('+esc(e.code||e.message)+').</div>'}}
 document.addEventListener('change',async e=>{if(e.target.id!=='impIn')return;const file=e.target.files[0];if(!file||!fs)return;const msg={set textContent(t){IMP=t;const m=$('#impMsg');if(m)m.textContent=t}};
  try{const j=JSON.parse(await file.text());const ops=[];
