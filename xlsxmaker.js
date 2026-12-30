@@ -19,9 +19,9 @@ function nota(ExcelJS,o,set,H){
  const plan=[];for(let r=1;r<=18;r++)plan.push({r});
  const nItem=Math.max(4,its.length);for(let k=0;k<nItem;k++)plan.push({r:k<its.length?19:22,item:k<its.length?its[k]:null,no:k+1});
  for(let r=23;r<=25;r++)plan.push({r});
- const adjs=[['Diskon',-A.disc,o.disc],['Ongkir',A.ong,o.ong],['Mob De Mob',A.mob,o.mob],['PPN',A.ppn,o.ppn]].filter(x=>x[1]);
+ const adjs=[['Diskon',-A.disc,o.disc],['PPN',A.ppn,o.ppn]].filter(x=>x[1]);
  for(const x of adjs)plan.push({r:26,adj:x});
- for(let r=26;r<=58;r++)plan.push({r});
+ for(let r=26;r<=58;r++){plan.push({r});if(r===38)plan.push({r:38,x2:true})}
  const first={};const out={};
  let itemStart=0;
  plan.forEach((p,i)=>{const R=i+1;if(first[p.r]==null&&!p.adj)first[p.r]=R;if(p.no===1)itemStart=R;
@@ -47,12 +47,12 @@ function nota(ExcelJS,o,set,H){
  const first19=itemStart,lastItem=first19+nItem-1;
  C('K'+R(24),{formula:`SUM(K${first19}:K${lastItem})`,result:tot});
  const kgc=ws.getCell('C'+R(25));kgc.value=ton;kgc.numFmt='#,##0.00';
- C('K'+R(25),o.jaminan||'');
+ C('K'+R(25),null);C('I'+R(25),null);
  const lastAdj=R(25)+adjs.length;
  C('K'+R(26),adjs.length?{formula:`K${R(24)}${adjs.map((x,i)=>(x[1]<0?'+':'+')+'K'+(R(25)+1+i)).join('')}`,result:A.grand}:{formula:`K${R(24)}`,result:A.grand});
  C('K'+R(28),{formula:`SUM(K${R(26)}:K${R(27)})`,result:A.grand});
  const d35=ws.getCell('E'+R(35));d35.value=pdate(o.mulai);d35.numFmt='dd/mm/yyyy';
- C('E'+R(37),o.serah||'');C('D'+R(39),(set.jam||'')+' ');
+ C('E'+R(37),o.serah||'');{const sl=H.serah?H.serah(o):['',''];C('C'+R(38),sl[0]||null);C('C'+(R(38)+1),sl[1]||null);C('I'+R(38),'3. Jaminan : '+(o.jaminan||''))}C('D'+R(39),(set.jam||'')+' ');
  C('I'+R(34),'1. Sewa dibayar  ke Rekening');C('I'+R(35),'    Bank '+(set.bank||'')+'  :');C('I'+R(36),'    No. '+(set.rek||'')+' a/n '+(set.an||''));
  C('I'+R(43),H.tcase(set.cv));C('E'+R(49),H.tcase(set.cv)+' ');C('I'+R(49),o.cust||'');
  if(o.cat){const c=ws.getCell('C'+R(46));c.value='harga jual, untuk material yang hilang. Catatan: '+o.cat}
